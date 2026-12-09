@@ -71,8 +71,18 @@ function initSettings() {
   $("frames").value = settings.frames;
   $("framesVal").textContent = settings.frames;
   $("mirror").checked = settings.mirror;
+  $("delegate").value = settings.delegate;
   applyMirror();
 }
+$("delegate").addEventListener("change", (e) => {
+  settings.delegate = e.target.value;
+  saveSettings(settings);
+  // force re-creation of the detector with the new engine
+  if (running) $("btnStop").click();
+  landmarker?.close?.();
+  landmarker = null;
+  banner("Движок изменён — нажми «Старт камеры»");
+});
 $("thr").addEventListener("input", (e) => {
   settings.threshold = +e.target.value; $("thrVal").textContent = settings.threshold.toFixed(3); saveSettings(settings);
 });
@@ -242,10 +252,10 @@ $("btnStart").onclick = async () => {
     $("btnStart").disabled = true;
     banner("Запуск камеры…");
     await startCamera(video);
-    if (!landmarker) { setStatus("загрузка модели…"); landmarker = await createDetector(); }
+    if (!landmarker) { setStatus("загрузка модели…"); landmarker = await createDetector(settings.delegate); }
     running = true;
     $("btnStop").disabled = false;
-    setStatus("работает", true);
+    setStatus(`работает · ${landmarker.usedDelegate}`, true);
     banner("Покажи ладонь");
     loop();
   } catch (e) {
@@ -269,7 +279,7 @@ $("btnStop").onclick = () => {
 initSettings();
 renderProfiles();
 setStatus("готово");
-$("ver").textContent = "app.js v3";
+$("ver").textContent = "app.js v4";
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch((e) => console.warn("SW registration failed", e));

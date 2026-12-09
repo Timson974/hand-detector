@@ -2,7 +2,7 @@
 const PROFILES_KEY = "hand-detector:profiles";
 const SETTINGS_KEY = "hand-detector:settings";
 
-const DEFAULT_SETTINGS = { threshold: 0.05, frames: 8, mirror: true };
+const DEFAULT_SETTINGS = { threshold: 0.05, frames: 8, mirror: true, delegate: "CPU" };
 
 export function loadProfiles() {
   try { return JSON.parse(localStorage.getItem(PROFILES_KEY)) ?? []; } catch { return []; }

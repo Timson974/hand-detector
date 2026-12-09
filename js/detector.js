@@ -1,4 +1,4 @@
-// MediaPipe HandLandmarker (Tasks Vision) — runs fully on-device in the browser (WASM + GPU if available).
+// MediaPipe HandLandmarker (Tasks Vision) — runs fully on-device in the browser (WASM).
 import {
   FilesetResolver,
   HandLandmarker,
@@ -8,23 +8,31 @@ const WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
 const MODEL =
   "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
 
-export async function createDetector() {
+// preferred: "CPU" (default, most reliable) or "GPU" (faster, but silently finds nothing on some Android phones)
+export async function createDetector(preferred = "CPU") {
   const fileset = await FilesetResolver.forVisionTasks(WASM);
   const make = (delegate) =>
     HandLandmarker.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: MODEL, delegate },
       runningMode: "VIDEO",
       numHands: 1,
-      minHandDetectionConfidence: 0.6,
-      minHandPresenceConfidence: 0.6,
-      minTrackingConfidence: 0.6,
+      minHandDetectionConfidence: 0.4,
+      minHandPresenceConfidence: 0.4,
+      minTrackingConfidence: 0.4,
     });
-  try {
-    return await make("GPU");
-  } catch (e) {
-    console.warn("GPU delegate failed, falling back to CPU", e);
-    return make("CPU");
+  const order = preferred === "GPU" ? ["GPU", "CPU"] : ["CPU", "GPU"];
+  let lastErr;
+  for (const d of order) {
+    try {
+      const lm = await make(d);
+      lm.usedDelegate = d;
+      return lm;
+    } catch (e) {
+      console.warn(`${d} delegate failed`, e);
+      lastErr = e;
+    }
   }
+  throw lastErr;
 }
 
 // Returns { landmarks, world, handedness } or null
