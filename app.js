@@ -269,6 +269,7 @@ $("btnStop").onclick = () => {
 initSettings();
 renderProfiles();
 setStatus("готово");
+$("ver").textContent = "app.js v3";
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch((e) => console.warn("SW registration failed", e));
