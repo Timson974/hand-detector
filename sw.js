@@ -1,5 +1,5 @@
 // Service Worker: app-shell precache + runtime cache for MediaPipe (wasm/model) so it works offline.
-const VERSION = "v1";
+const VERSION = "v2";
 const SHELL_CACHE = `hand-shell-${VERSION}`;
 const RUNTIME_CACHE = `hand-runtime-${VERSION}`;
 
