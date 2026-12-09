@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="Contactless hand recognition PWA (on-device, MediaPipe)" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="style.css" />
+  <title>Hand Detector</title>
+</head>
+<body>
+  <header>
+    <h1>✋ Hand Detector</h1>
+    <span id="status" class="pill">загрузка…</span>
+  </header>
+
+  <main>
+    <section class="stage">
+      <video id="video" playsinline muted></video>
+      <canvas id="overlay"></canvas>
+      <div id="banner" class="banner">Нажми «Старт камеры»</div>
+    </section>
+
+    <div class="row">
+      <button id="btnStart" class="primary">Старт камеры</button>
+      <button id="btnStop" disabled>Стоп</button>
+    </div>
+
+    <nav class="tabs">
+      <button data-tab="verify" class="active">Проверка</button>
+      <button data-tab="enroll">Регистрация</button>
+      <button data-tab="profiles">Профили</button>
+      <button data-tab="settings">Настройки</button>
+    </nav>
+
+    <section id="tab-verify" class="tab active">
+      <p>Покажи открытую ладонь камере на расстоянии 20–40 см. Идёт сбор кадров и сравнение с профилями.</p>
+      <div id="result" class="result">—</div>
+      <div class="meter"><div id="scoreBar"></div></div>
+      <small id="scoreText">score: —</small>
+    </section>
+
+    <section id="tab-enroll" class="tab">
+      <label>Имя профиля
+        <input id="enrollName" type="text" placeholder="например, Timur" />
+      </label>
+      <label>Действие после распознавания
+        <select id="actionType">
+          <option value="speak">Бот: произнести приветствие</option>
+          <option value="music">Музыка (URL аудио или встроенная мелодия)</option>
+          <option value="webhook">Webhook (POST)</option>
+          <option value="none">Ничего</option>
+        </select>
+      </label>
+      <label>Параметр действия (текст / URL)
+        <input id="actionValue" type="text" placeholder="Привет! Доступ разрешён" />
+      </label>
+      <button id="btnEnroll" class="primary">Зарегистрировать ладонь</button>
+      <div class="meter"><div id="enrollBar"></div></div>
+      <small id="enrollText">Нужно 12 качественных кадров. Слегка двигай ладонь (расстояние/наклон).</small>
+    </section>
+
+    <section id="tab-profiles" class="tab">
+      <ul id="profileList"></ul>
+      <button id="btnExport">Экспорт JSON</button>
+      <button id="btnClear" class="danger">Удалить все</button>
+    </section>
+
+    <section id="tab-settings" class="tab">
+      <label>Порог совпадения (меньше = строже): <b id="thrVal"></b>
+        <input id="thr" type="range" min="0.01" max="0.15" step="0.005" />
+      </label>
+      <label>Кадров для проверки: <b id="framesVal"></b>
+        <input id="frames" type="range" min="3" max="20" step="1" />
+      </label>
+      <label class="check"><input id="mirror" type="checkbox" checked /> Зеркальное отображение</label>
+      <small>Все данные хранятся только на этом устройстве (localStorage). Видео никуда не отправляется.</small>
+    </section>
+  </main>
+
+  <footer><small>Demo / MSc prototype · landmarks-based hand geometry, не palm-vein</small></footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
