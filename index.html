@@ -52,20 +52,25 @@
       <label>Имя профиля
         <input id="enrollName" type="text" placeholder="например, Timur" />
       </label>
-      <label>Действие после распознавания
+      <label>Что делать, когда ладонь узнана (моя рука)
         <select id="actionType">
           <option value="speak">Бот: произнести приветствие</option>
-          <option value="music">Музыка (URL аудио или встроенная мелодия)</option>
+          <option value="file">Моя песня (файл с телефона)</option>
+          <option value="music">Музыка по URL / встроенная мелодия</option>
           <option value="webhook">Webhook (POST)</option>
           <option value="none">Ничего</option>
         </select>
       </label>
-      <label>Параметр действия (текст / URL)
+      <label id="rowValue">Текст приветствия / URL
         <input id="actionValue" type="text" placeholder="Привет! Доступ разрешён" />
       </label>
+      <label id="rowFile" class="hidden">Аудиофайл (mp3, m4a, wav…)
+        <input id="actionFile" type="file" accept="audio/*" />
+      </label>
       <button id="btnEnroll" class="primary">Зарегистрировать ладонь</button>
+      <button id="btnUpdateAction">Обновить действие у существующего профиля</button>
       <div class="meter"><div id="enrollBar"></div></div>
-      <small id="enrollText">Нужно 12 качественных кадров. Слегка двигай ладонь (расстояние/наклон).</small>
+      <small id="enrollText">Нужно 12 качественных кадров. Слегка двигай ладонь (расстояние/наклон). Чтобы только поменять действие, введи имя уже существующего профиля и нажми «Обновить действие».</small>
     </section>
 
     <section id="tab-profiles" class="tab">
@@ -81,6 +86,17 @@
       <label>Кадров для проверки: <b id="framesVal"></b>
         <input id="frames" type="range" min="3" max="20" step="1" />
       </label>
+      <label>Если рука НЕ моя
+        <select id="reject">
+          <option value="vibrate">Вибрация</option>
+          <option value="sound">Звуковой сигнал</option>
+          <option value="none">Ничего</option>
+        </select>
+      </label>
+      <button id="btnTestReject">Проверить сигнал «чужая рука»</button>
+      <label>Песня играет секунд: <b id="songSecVal"></b>
+        <input id="songSec" type="range" min="5" max="60" step="5" />
+      </label>
       <label>Движок распознавания (после смены нажми «Старт камеры» заново)
         <select id="delegate">
           <option value="CPU">CPU (надёжнее)</option>
@@ -88,13 +104,13 @@
         </select>
       </label>
       <label class="check"><input id="mirror" type="checkbox" checked /> Зеркальное отображение</label>
-      <small>Все данные хранятся только на этом устройстве (localStorage). Видео никуда не отправляется.</small>
+      <small>Все данные (профили, песни) хранятся только на этом устройстве. Видео никуда не отправляется.</small>
     </section>
   </main>
 
   <footer>
     <small>Demo / MSc prototype · hand geometry, не palm-vein</small><br />
-    <small>версия: html v4 · <span id="ver">app.js НЕ загружен</span></small>
+    <small>версия: html v5 · <span id="ver">app.js НЕ загружен</span></small>
   </footer>
 
   <script type="module" src="js/app.js"></script>

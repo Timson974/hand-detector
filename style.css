@@ -34,6 +34,10 @@ main { max-width: 640px; margin: 0 auto; padding: 0 16px 24px; }
   position: absolute; left: 8px; bottom: 56px; font-size: .75rem; padding: 3px 8px;
   background: rgba(15,23,42,.7); border-radius: 8px; color: var(--muted);
 }
+.hidden { display: none !important; }
+input[type=file] { width: 100%; margin-top: 4px; color: var(--text); }
+#tab-enroll button, #tab-settings button { margin: 4px 0; }
+li .btns { display: flex; gap: 6px; }
 .row { display: flex; gap: 8px; margin: 12px 0; }
 button {
   background: var(--panel); color: var(--text); border: 1px solid #334155;
