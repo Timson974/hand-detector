@@ -145,6 +145,9 @@ function actionLabel(a) {
 function renderProfiles() {
   const ul = $("profileList");
   const list = loadProfiles();
+  $("profCount").textContent = list.length
+    ? `Профилей на этом устройстве: ${list.length} (${list.map((p) => p.name).join(", ")})`
+    : "⚠️ Профилей нет — сначала зарегистрируй ладонь на вкладке «Регистрация».";
   ul.innerHTML = "";
   if (!list.length) { ul.innerHTML = "<li>Нет профилей</li>"; return; }
   for (const p of list) {
@@ -263,6 +266,7 @@ async function finishEnroll() {
   banner(`✅ Профиль «${e.name}» сохранён`, "ok");
   $("enrollText").textContent = `Профиль «${e.name}» сохранён. Теперь покажи ладонь снова для проверки.`;
   $("enrollName").value = "";
+  renderProfiles();
   document.querySelector('.tabs button[data-tab="verify"]').click();
 }
 
@@ -392,7 +396,9 @@ initSettings();
 syncActionFields();
 renderProfiles();
 setStatus("готово");
-$("ver").textContent = "app.js v5";
+$("ver").textContent = "app.js v6";
+// Ask the browser not to evict our localStorage/IndexedDB (profiles, songs) under storage pressure.
+navigator.storage?.persist?.().catch(() => {});
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch((e) => console.warn("SW registration failed", e));
