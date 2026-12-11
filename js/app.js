@@ -6,6 +6,7 @@ import {
   loadSettings, saveSettings, putAudio, deleteAudio,
 } from "./store.js";
 import { runAction, runReject, stopSong } from "./actions.js";
+import { logAttempt, loadLog, clearLog, toCSV, statsText } from "./experiment.js";
 
 const $ = (id) => document.getElementById(id);
 const video = $("video");
@@ -25,6 +26,7 @@ let mode = "verify"; // 'verify' | 'enroll'
 let buffer = []; // feature vectors for current attempt
 let enroll = null; // { name, action, file, samples: [], startAt }
 let cooldownUntil = 0;
+let experiment = null; // { remaining, total, meta: {who,label,light}, waitRelease, miss }
 
 // ---------- UI helpers ----------
 function banner(text, cls = "") {
@@ -64,7 +66,9 @@ document.querySelectorAll(".tabs button").forEach((btn) => {
     btn.classList.add("active");
     $("tab-" + btn.dataset.tab).classList.add("active");
     if (btn.dataset.tab !== "enroll" && enroll) { enroll = null; mode = "verify"; hideHud(); }
+    if (btn.dataset.tab !== "exp" && experiment) stopExperiment("Серия остановлена");
     if (btn.dataset.tab === "profiles") renderProfiles();
+    if (btn.dataset.tab === "exp") renderExperiment();
     buffer = [];
   });
 });
@@ -84,6 +88,7 @@ function initSettings() {
 }
 $("thr").addEventListener("input", (e) => {
   settings.threshold = +e.target.value; $("thrVal").textContent = settings.threshold.toFixed(3); saveSettings(settings);
+  if (typeof renderExperiment === "function") renderExperiment();
 });
 $("frames").addEventListener("input", (e) => {
   settings.frames = +e.target.value; $("framesVal").textContent = settings.frames; saveSettings(settings);
@@ -270,13 +275,93 @@ async function finishEnroll() {
   document.querySelector('.tabs button[data-tab="verify"]').click();
 }
 
+// ---------- Experiment (FAR / FRR / EER) ----------
+function renderExperiment() {
+  $("expStatus").textContent = experiment
+    ? `Серия идёт: осталось ${experiment.remaining} из ${experiment.total} (${experiment.meta.who || "без кода"}, ${experiment.meta.label === "genuine" ? "своя" : "чужая"} рука)`
+    : "Серия не запущена";
+  $("expStats").textContent = statsText(loadLog(), settings.threshold);
+}
+
+function stopExperiment(text) {
+  experiment = null;
+  buffer = [];
+  if (text) banner(text);
+  renderExperiment();
+}
+
+$("btnExpStart").onclick = () => {
+  if (!running) return banner("Сначала запусти камеру", "bad");
+  if (!loadProfiles().length) return banner("Сначала зарегистрируй ладонь", "bad");
+  const total = Math.max(1, Math.min(100, parseInt($("expN").value, 10) || 10));
+  experiment = {
+    remaining: total,
+    total,
+    meta: { who: $("expWho").value.trim(), label: $("expLabel").value, light: $("expLight").value },
+    waitRelease: false,
+    miss: 0,
+  };
+  buffer = [];
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  banner("Серия началась — покажи ладонь");
+  renderExperiment();
+};
+$("btnExpStop").onclick = () => stopExperiment("Серия остановлена");
+$("btnExpCsv").onclick = () => {
+  const rows = loadLog();
+  if (!rows.length) return banner("Журнал пуст", "bad");
+  const blob = new Blob([toCSV(rows)], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "hand-experiment.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+$("btnExpClear").onclick = () => {
+  if (confirm("Очистить весь журнал эксперимента?")) { clearLog(); renderExperiment(); }
+};
+
 // ---------- Verify ----------
 function verifyBuffer() {
   const profiles = loadProfiles();
-  if (!profiles.length) { banner("Нет профилей — зарегистрируй ладонь", "bad"); buffer = []; return; }
+  if (!profiles.length) {
+    banner("Нет профилей — зарегистрируй ладонь", "bad");
+    buffer = [];
+    if (experiment) stopExperiment();
+    return;
+  }
   const vec = median(buffer);
   const { profile, score, second } = bestMatch(vec, profiles);
   buffer = [];
+
+  if (experiment) {
+    // log the attempt, no actions; the hand must leave the frame before the next attempt
+    const accepted = !!profile && score < settings.threshold;
+    logAttempt({
+      ts: new Date().toISOString(),
+      participant: experiment.meta.who,
+      label: experiment.meta.label,
+      lighting: experiment.meta.light,
+      profile: profile?.name ?? "",
+      score: +score.toFixed(5),
+      second: isFinite(second) ? +second.toFixed(5) : "",
+      threshold: settings.threshold,
+      frames: settings.frames,
+      delegate: landmarker?.usedDelegate ?? "",
+      accepted,
+    });
+    experiment.remaining--;
+    experiment.waitRelease = true;
+    experiment.miss = 0;
+    navigator.vibrate?.(60);
+    if (experiment.remaining <= 0) {
+      stopExperiment(`Серия завершена · последний score ${score.toFixed(4)}`);
+    } else {
+      banner(`Записано: score ${score.toFixed(4)} · осталось ${experiment.remaining}`, accepted ? "ok" : "bad");
+      renderExperiment();
+    }
+    return;
+  }
 
   $("scoreText").textContent = `score: ${score.toFixed(4)} (порог ${settings.threshold.toFixed(3)})`;
   $("scoreBar").style.width = Math.min(100, (score / (settings.threshold * 2)) * 100) + "%";
@@ -333,6 +418,15 @@ function loop() {
   updateDebug(hand);
 
   if (performance.now() < cooldownUntil) return;
+
+  // Experiment: between attempts the hand must leave the frame (keeps attempts independent)
+  if (experiment?.waitRelease) {
+    if (hand) { experiment.miss = 0; banner("Опусти руку из кадра, затем покажи снова"); return; }
+    if (++experiment.miss < 8) { banner("Опусти руку из кадра, затем покажи снова"); return; }
+    experiment.waitRelease = false;
+    experiment.miss = 0;
+    buffer = [];
+  }
 
   // Enrollment countdown: time to get the hand in front of the camera
   if (mode === "enroll" && enroll && performance.now() < enroll.startAt) {
@@ -396,7 +490,8 @@ initSettings();
 syncActionFields();
 renderProfiles();
 setStatus("готово");
-$("ver").textContent = "app.js v6";
+$("ver").textContent = "app.js v7";
+renderExperiment();
 // Ask the browser not to evict our localStorage/IndexedDB (profiles, songs) under storage pressure.
 navigator.storage?.persist?.().catch(() => {});
 
