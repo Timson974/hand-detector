@@ -26,6 +26,20 @@ Verify: N frames (default 8) -> median -> mean absolute difference vs every temp
 Accept if best score < threshold AND clearly better than the second-best profile.
 Tune the threshold in Settings (watch the live `score` on the Verify tab).
 
+## Unlock any app with your hand (js/hand-unlock.js, demo: unlock.html)
+    import { mountHandUnlock } from "./js/hand-unlock.js";
+    const lock = mountHandUnlock({ root: document.getElementById("lock"),
+      onUnlock: (profile, how) => { /* show the app; how = "hand" | "pin" | "pin-set" */ }, autoLockSeconds: 60 });
+    lock.lock(); // show the lock screen again
+It reads the profiles registered in Hand Detector (same origin) and has a PIN fallback (salted SHA-256).
+This is a client-side gate (convenience); real access control needs server-side checks (e.g. WebAuthn passkeys).
+
+## Experiment mode (tab "Эксперимент")
+Run series of attempts with your own hand (genuine) and other people's hands (impostor). Each attempt logs its score;
+the tab shows FRR / FAR at the current threshold and the EER with its threshold; "Экспорт CSV" downloads the raw log
+(columns: ts, participant, label, lighting, profile, score, second, threshold, frames, delegate, accepted).
+Suggested protocol: 5-10 people, 3 registrations each, 10 attempts per condition (light / dim / backlight), compare with fingerprint.
+
 ## Limitations (important for the MSc write-up)
 - This is hand-geometry from RGB landmarks, NOT palm-vein. Palm-vein (Alaqan, Fujitsu, Tencent) needs NIR sensors; a normal camera can't see veins.
 - Geometry is a weak biometric: similar hands may collide, and it is trivially spoofable with a photo/video (no liveness check).

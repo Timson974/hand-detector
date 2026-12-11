@@ -39,6 +39,7 @@
       <button data-tab="enroll">Регистрация</button>
       <button data-tab="profiles">Профили</button>
       <button data-tab="settings">Настройки</button>
+      <button data-tab="exp">Эксперимент</button>
     </nav>
 
     <section id="tab-verify" class="tab active">
@@ -107,11 +108,43 @@
       <label class="check"><input id="mirror" type="checkbox" checked /> Зеркальное отображение</label>
       <small>Все данные (профили, песни) хранятся только на этом устройстве. Видео никуда не отправляется.</small>
     </section>
+    <section id="tab-exp" class="tab">
+      <p>Серия попыток для оценки точности. Каждая попытка = полный цикл проверки; результат (score) записывается в журнал, действия (песня/вибрация) не запускаются. Между попытками опускай руку из кадра.</p>
+      <label>Участник (код, например P01)
+        <input id="expWho" type="text" placeholder="P01" />
+      </label>
+      <label>Чья рука
+        <select id="expLabel">
+          <option value="genuine">Моя (зарегистрированная)</option>
+          <option value="impostor">Чужая</option>
+        </select>
+      </label>
+      <label>Освещение
+        <select id="expLight">
+          <option>светло (дом)</option>
+          <option>тускло</option>
+          <option>контровой свет</option>
+          <option>улица</option>
+        </select>
+      </label>
+      <label>Сколько попыток в серии
+        <input id="expN" type="number" min="1" max="100" value="10" />
+      </label>
+      <div class="row">
+        <button id="btnExpStart" class="primary">Начать серию</button>
+        <button id="btnExpStop">Стоп</button>
+      </div>
+      <div id="expStatus" class="result" style="font-size:1rem"></div>
+      <pre id="expStats" style="white-space:pre-wrap;font-size:.85rem;color:#94a3b8"></pre>
+      <button id="btnExpCsv">Экспорт CSV</button>
+      <button id="btnExpClear" class="danger">Очистить журнал</button>
+    </section>
   </main>
 
   <footer>
     <small>Demo / MSc prototype · hand geometry, не palm-vein</small><br />
-    <small>версия: html v6 · <span id="ver">app.js НЕ загружен</span></small>
+    <small><a href="unlock.html" style="color:#38bdf8">Демо: приложение с замком по ладони</a></small><br />
+    <small>версия: html v7 · <span id="ver">app.js НЕ загружен</span></small>
   </footer>
 
   <script type="module" src="js/app.js"></script>

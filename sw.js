@@ -1,5 +1,5 @@
 // Service Worker: app-shell precache + runtime cache for MediaPipe (wasm/model) so it works offline.
-const VERSION = "v3";
+const VERSION = "v4";
 const SHELL_CACHE = `hand-shell-${VERSION}`;
 const RUNTIME_CACHE = `hand-runtime-${VERSION}`;
 
@@ -17,6 +17,9 @@ const SHELL = [
   "./js/features.js",
   "./js/store.js",
   "./js/actions.js",
+  "./js/experiment.js",
+  "./js/hand-unlock.js",
+  "./unlock.html",
 ];
 
 const RUNTIME_HOSTS = ["cdn.jsdelivr.net", "storage.googleapis.com"];

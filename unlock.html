@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="style.css" />
+  <title>Демо: приложение с замком по ладони</title>
+</head>
+<body>
+  <header>
+    <h1>📝 Защищённые заметки (демо)</h1>
+    <span id="who" class="pill">—</span>
+  </header>
+
+  <main id="app" hidden>
+    <section class="tab active" style="display:block">
+      <p>Это демо-приложение открылось после проверки ладони (или PIN). Замок — модуль <code>js/hand-unlock.js</code>,
+        его можно подключить к любому твоему PWA одной функцией <code>mountHandUnlock()</code>.</p>
+      <label>Мои заметки
+        <textarea id="notes" rows="8" style="width:100%;padding:10px;border-radius:8px;background:#0f172a;color:#e2e8f0;border:1px solid #334155"></textarea>
+      </label>
+      <div class="row">
+        <button id="btnLock" class="primary">Заблокировать</button>
+        <button id="btnChangePin">Сменить PIN</button>
+        <a href="index.html"><button>Регистрация ладони</button></a>
+      </div>
+    </section>
+  </main>
+
+  <div id="lock"></div>
+
+  <footer><small>Demo · клиентская защита, не заменяет серверную · <span id="ver"></span></small></footer>
+
+  <script type="module">
+    import { mountHandUnlock, setPin } from "./js/hand-unlock.js";
+
+    const $ = (id) => document.getElementById(id);
+    const NOTES_KEY = "hand-detector:demo-notes";
+    $("ver").textContent = "unlock v1";
+    $("notes").value = localStorage.getItem(NOTES_KEY) ?? "";
+    $("notes").addEventListener("input", (e) => localStorage.setItem(NOTES_KEY, e.target.value));
+
+    const lock = mountHandUnlock({
+      root: $("lock"),
+      autoLockSeconds: 60,
+      onUnlock: (profile, how) => {
+        $("app").hidden = false;
+        $("who").textContent = how === "hand" ? `✋ ${profile.name}` : "🔢 PIN";
+      },
+      onLock: () => { $("app").hidden = true; $("who").textContent = "—"; },
+    });
+
+    $("btnLock").onclick = () => lock.lock();
+    $("btnChangePin").onclick = async () => {
+      const pin = prompt("Новый PIN (4–8 цифр):");
+      if (pin && /^\d{4,8}$/.test(pin)) { await setPin(pin); alert("PIN обновлён"); }
+      else if (pin) alert("PIN должен состоять из 4–8 цифр");
+    };
+
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+  </script>
+</body>
+</html>
